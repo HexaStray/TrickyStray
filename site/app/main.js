@@ -14,6 +14,7 @@ import { startPatrol } from './lib/straycheck.js';
 import { db, finishReset, friendly, isAdmin, isOwner, isStaff, me, onMe, start } from './lib/net.js';
 import { loadNotice } from './lib/tags.js';
 import { startInbox } from './lib/inbox.js';
+import { startGifts } from './lib/gifts.js';
 
 const PAGES = { ...Object.fromEntries(USUAL.map(id => [id, id])), reports: 'reports', trust: 'trust', settings: 'settings', account: 'account', owner: 'owner', game: 'game', player: 'player', workshop: 'workshop' };
 const page = $('#page');
@@ -142,6 +143,7 @@ checkNews();
 startPatrol();
 await returning();
 startInbox();
+startGifts();
 start();
 route();
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') navigator.serviceWorker?.register('sw.js').catch(() => {});

@@ -92,6 +92,8 @@ export const ACHIEVEMENTS = [
 ];
 
 export const level = xp => { let n = 1, need = 100, left = xp; while (left >= need) { left -= need; n++; need += 50; } return { n, left, need }; };
+// The XP it takes to reach a level, the other way round from level()
+export const xpFor = n => 100 * (n - 1) + 25 * (n - 1) * (n - 2);
 export function streak(days = store.get('progress').days) {
   const d = new Date();
   if (!days[today(d)]) d.setDate(d.getDate() - 1);
