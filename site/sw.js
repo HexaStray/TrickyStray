@@ -1,5 +1,5 @@
 // Network first, saved copy when offline. Run tools/list-files.mjs after adding files.
-const CACHE = 'trickystray-789afa9779';
+const CACHE = 'trickystray-77f9c935e2';
 const FILES = [
   './',
   'app/app.css',

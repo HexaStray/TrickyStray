@@ -20,19 +20,19 @@ function start(bot) {
 }
 
 // The engine's move as e2e4, or null if it had nothing legal to say
-export async function askEngine(bot, game, { time, signal }) {
+export async function askEngine(bot, game, { time, depth = 0, signal }) {
   if (open?.id !== bot.id) { open?.engine.quit(); open = { id: bot.id, engine: start(bot), game: null }; }
   const { engine } = open, pos = game.pos, moves = game.ucis(), fresh = open.game !== game;
   open.game = game;
   const close = () => { if (open?.engine === engine) { engine.quit(); open = null; } };
   const legal = t => { const m = t && (pos.fromUci(t) || pos.fromUci(t + 'q') || (bot.id === 'shallowpink' && pos.fromSan(t))); return m ? pos.uci(m) : null; };
-  if (bot.run === 'uci') return legal((await engine.search(game.startFen, { moves, time, variant: pos.variant, signal }))?.best);
+  if (bot.run === 'uci') return legal((await engine.search(game.startFen, { moves, time, depth, variant: pos.variant, signal }))?.best);
   let late;
   const gaveUp = new Promise((done, fail) => { // these can't be interrupted, so stopping means closing them
     signal?.addEventListener('abort', () => { close(); done(null); }, { once: true });
     late = setTimeout(() => { close(); fail(new Error('It took too long')); }, 60_000);
   });
-  try { return legal(await Promise.race([gaveUp, engine.ask({ engine: bot.id, start: game.startFen, moves, fen: pos.fen(), time: Math.round(time), elo: bot.elo || 0, chess960: pos.variant === 'chess960', fresh })])); }
+  try { return legal(await Promise.race([gaveUp, engine.ask({ engine: bot.id, start: game.startFen, moves, fen: pos.fen(), time: Math.round(time), elo: bot.elo || 0, depth, chess960: pos.variant === 'chess960', fresh })])); }
   catch (e) { close(); throw e; }
   finally { clearTimeout(late); }
 }

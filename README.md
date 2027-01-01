@@ -8,7 +8,7 @@ Play a cat, a friend or a stranger. Solve puzzles until a cat is proud of you. T
 
 ## Things to do
 
-**Play.** Eleven cats, from Pip (250, moves whatever wiggles) to The Baron (2300, terrible manners), plus 13 chess engines if you want to lose. Stockfish 19 and our own [HorizonXYZ](https://github.com/HexaStray/HorizonXYZ) come with a slider, so you can pick how badly. Real people online, with ratings, rematches, and as many premoves as you can queue. Eight variants, including Fog of War and Horde.
+**Play.** Eleven cats, from Pip (250, moves whatever wiggles) to The Baron (2300, terrible manners), plus 13 chess engines if you want to lose. Eight of them, our own [HorizonXYZ](https://github.com/HexaStray/HorizonXYZ) included, come with a slider, so you can pick how badly. Real people online, with ratings, rematches, and as many premoves as you can queue. Eight variants, including Fog of War and Horde.
 
 **Get reviewed.** Every move gets one of 16 ranks, from Brilliant down to Catastrophe, and your coach explains what went wrong.
 

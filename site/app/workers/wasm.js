@@ -64,15 +64,16 @@ function openHorizon() {
   return horizon;
 }
 
-async function think({ engine, start, moves, fen, time, elo, chess960, fresh }) {
+async function think({ engine, start, moves, fen, time, elo, depth, chess960, fresh }) {
+  const far = depth ? `depth ${depth} ` : '';
   const where = `position fen ${start}${moves.length ? ` moves ${moves.join(' ')}` : ''}`;
   if (engine === 'horizonxyz') {
     const tell = await openHorizon();
     return tell([...(fresh ? ['ucinewgame'] : []), `setoption name UCI_Chess960 value ${!!chess960}`, `setoption name UCI_LimitStrength value ${!!elo}`, `setoption name UCI_Elo value ${elo || 2900}`, where, `go movetime ${time}`]);
   }
-  // 4ku doesn't take a move list or a fixed time, only a clock
-  if (engine === '4ku') return run(await file('4ku'), ['uci', 'setoption name Hash value 16', 'isready', `position fen ${fen}`, `go wtime ${time * 3} btime ${time * 3}`, 'quit']);
-  return run(await file(engine), ['uci', 'setoption name Hash value 16', `setoption name UCI_Chess960 value ${!!chess960}`, 'isready', where, `go movetime ${time}`, 'quit']);
+  // 4ku doesn't take a move list or a fixed time, only a clock and a depth
+  if (engine === '4ku') return run(await file('4ku'), ['uci', 'setoption name Hash value 16', 'isready', `position fen ${fen}`, `go ${far}wtime ${time * 3} btime ${time * 3}`, 'quit']);
+  return run(await file(engine), ['uci', 'setoption name Hash value 16', `setoption name UCI_Chess960 value ${!!chess960}`, 'isready', where, `go ${far}movetime ${time}`, 'quit']);
 }
 onmessage = async ({ data }) => {
   try { postMessage({ id: data.id, best: (await think(data)).filter(l => l.startsWith('bestmove')).pop()?.trim().split(/\s+/)[1] }); } catch (e) { postMessage({ id: data.id, error: e.message }); }
