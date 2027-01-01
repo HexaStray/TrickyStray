@@ -1,6 +1,6 @@
 <p align="center"><img src="site/assets/icon.svg" width="96" alt=""></p>
 <h1 align="center">TrickyStray</h1>
-<p align="center">A chess site run by cats.<br><a href="https://trickystray.whiskersvrreal.workers.dev"><b>Play it here</b></a></p>
+<p align="center">A chess site run by cats.<br><a href="https://trickystray-chess.whiskersvrreal.workers.dev"><b>Play it here</b></a></p>
 
 ![The Play page](docs/images/home.png)
 

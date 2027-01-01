@@ -1,6 +1,6 @@
 {
   // Cloudflare publishes the site folder and nothing else.
-  "name": "trickystray",
+  "name": "trickystray-chess",
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
   "preview_urls": true,
