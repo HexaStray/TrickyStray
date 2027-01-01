@@ -113,7 +113,7 @@ function cup(root, arg) {
     return () => stop?.();
   }
   const draw = () => {
-    if (!c.rounds) { fill(root, head('Events', 'Eight players near your level. Win three and it is yours.', h('button.btn.go.big', { onclick: () => { fresh(); draw(); } }, 'Enter the cup')), subnav(TABS, '#/events/cup'), h('div.stack', h('h2', 'Likely to show up'), h('div.bot-row', { style: { 'max-width': '46rem' } }, BOTS.filter(b => !b.full).sort((a, b) => Math.abs(a.r - rating('you')) - Math.abs(b.r - rating('you'))).slice(0, 7).map(b => h('div.bot', h('img', { src: b.art, alt: '' }), b.name, h('small', b.r)))), h('p.soft', `Cups won: ${store.get('progress').cups}`))); return; }
+    if (!c.rounds) { fill(root, head('Events', 'Eight players near your level. Win three and it is yours.', h('button.btn.go.big', { onclick: () => { fresh(); draw(); } }, 'Enter the cup')), subnav(TABS, '#/events/cup'), h('div.stack', { style: { 'grid-template-columns': 'minmax(0, 1fr)' } }, h('h2', 'Likely to show up'), h('div.bot-row', { style: { 'max-width': '46rem' } }, BOTS.filter(b => !b.full).sort((a, b) => Math.abs(a.r - rating('you')) - Math.abs(b.r - rating('you'))).slice(0, 7).map(b => h('div.bot', h('img', { src: b.art, alt: '' }), b.name, h('small', b.r)))), h('p.soft', `Cups won: ${store.get('progress').cups}`))); return; }
     while (c.out && !c.done) advance(false); // you are out, play the rest
     const champ = c.done && c.rounds[c.rounds.length - 1][0];
     const names = ['Quarter-finals', 'Semi-finals', 'Final'];
