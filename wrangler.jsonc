@@ -1,0 +1,9 @@
+{
+  // Cloudflare publishes the site folder and nothing else.
+  "name": "trickystray",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": true,
+  "previews": {},
+  "assets": { "directory": "./site" }
+}
