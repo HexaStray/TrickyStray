@@ -109,7 +109,7 @@ function lobby(root) {
         try {
           const c = await db(), rows = must(await c.from('seeks').select('*').order('created_at'));
           if (waiting && !rows.some(x => x.id === waiting)) { const { game: g } = await call('play', { do: 'current' }); if (g) return enter(g); }
-          const who = await people(rows.map(x => x.user_id)), fresh = rows.filter(x => !x.to_user && x.user_id !== me.user.id && Date.now() - Date.parse(x.alive_at) < 25_000);
+          const who = await people(rows.map(x => x.user_id)), fresh = rows.filter(x => !x.to_user && x.user_id !== me.user.id && !me.blocked.has(x.user_id) && Date.now() - Date.parse(x.alive_at) < 25_000);
           const line = x => `${tcName(`${x.base}+${x.inc}`)}, ${VARIANTS[x.variant].name}${x.rated ? '' : ', casual'}`;
           fill(open, fresh.length ? fresh.map(x => h('button.item', { onclick: () => take(x.id) }, face(catArt(who(x.user_id).avatar)), h('span.grow', nameTag(who(x.user_id)), h('span.soft', ` ${x.r}`), h('div.small.soft', line(x))), h('span.btn.s', 'Join'))) : h('p.soft.small', 'Nobody is waiting right now. Start one and it shows up here for everyone else.'));
           fill(inbox, rows.filter(x => x.to_user === me.user.id && Date.now() - Date.parse(x.created_at) < 9e5).map(x => h('div.ask', h('div.row', face(catArt(who(x.user_id).avatar)), h('span.grow', h('b', who(x.user_id).username), ' challenged you', h('div.small.soft', line(x)))), h('div.row', h('button.btn.go', { onclick: () => take(x.id) }, 'Accept'), h('button.btn', { onclick: async () => { await call('play', { do: 'cancel', seek: x.id }).catch(() => {}); refresh(); } }, 'No thanks')))));

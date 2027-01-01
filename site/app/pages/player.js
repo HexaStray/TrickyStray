@@ -1,5 +1,5 @@
 import { ago, ask, dialog, fill, h, pick, toast } from '../lib/dom.js';
-import { db, friendly, isAdmin, isStaff, me, must, online, people } from '../lib/net.js';
+import { block, db, friendly, isAdmin, isStaff, me, must, online, people } from '../lib/net.js';
 import { catArt, resultIcon } from '../lib/parts.js';
 import { ratingCard, ratingHistory } from '../lib/charts.js';
 import { badgeIcon, findBadge, loadExtras, nameTag } from '../lib/tags.js';
@@ -16,6 +16,11 @@ function report(p) {
     toast(error ? friendly(error) : 'Thanks. A moderator will look at it.');
     if (error) return false;
   }, 'go']]);
+}
+// Asks first, then blocks. True if it went through
+export async function blockPlayer(p) {
+  if (!await ask(`Block ${p.username}?`, "You won't be matched with each other, and they can't challenge you, add you or reach you in quick chat. If you're friends, that ends. They won't be told.", 'Block')) return false;
+  try { await block(p.id, true); toast(`${p.username} is blocked`); return true; } catch (e) { toast(friendly(e)); return false; }
 }
 // For mods: back to a plain cat, and maybe no more uploads
 export async function dropPicture(p, block) {
@@ -40,7 +45,9 @@ export default async function player(root, [name = '']) {
     h('header.row.hero-name', { style: { gap: '1.4rem' } }, h('img.face.huge', { src: catArt(p.avatar), alt: '' }), h('div.stack.s.grow', h('h1', nameTag({ ...p, trust: null }, 'span')), !p.banned && h('div', trustPill(p.trust)), p.bio && h('p', p.bio), h('p.soft', p.banned ? 'This account is closed for breaking the rules.' : online(p) ? 'Online now' : `Last seen ${ago(p.last_seen)}`), p.linked_accounts.length > 0 && h('p.small', 'Verified: ', p.linked_accounts.map((l, i) => [i ? ', ' : '', h('a', { href: SITES[l.site][1](l.username), target: '_blank', rel: 'noopener' }, `${l.username} on ${SITES[l.site][0]}`)]))),
       isStaff() && !mine && p.avatar[1] === '.' && h('button.btn', { onclick: async () => { if (await dropPicture(p)) player(root, [name]); } }, 'Remove picture'),
       isAdmin() && h('a.btn', { href: `#/owner/player/${p.username}` }, 'Manage'),
-      mine ? h('a.btn', { href: '#/settings/profile' }, 'Edit profile') : me.user && !p.banned && h('div.row', h('button.btn.go', { onclick: () => challenge(p.username) }, 'Challenge'), h('button.btn', { onclick: async () => { const { data, error } = await c.rpc('friend_add', { name: p.username }); toast(error ? error.message : data === 'friends' ? 'You are friends' : 'Request sent'); } }, 'Add friend'), h('button.btn.plain', { onclick: () => report(p) }, 'Report'))),
+      mine ? h('a.btn', { href: '#/settings/profile' }, 'Edit profile') : me.user && !p.banned && (me.blocked.has(p.id)
+        ? h('div.row', h('span.soft', 'You blocked them'), h('button.btn', { onclick: async () => { try { await block(p.id, false); toast(`${p.username} is unblocked`); player(root, [name]); } catch (e) { toast(friendly(e)); } } }, 'Unblock'), h('button.btn.plain', { onclick: () => report(p) }, 'Report'))
+        : h('div.row', h('button.btn.go', { onclick: () => challenge(p.username) }, 'Challenge'), h('button.btn', { onclick: async () => { const { data, error } = await c.rpc('friend_add', { name: p.username }); toast(error ? error.message : data === 'friends' ? 'You are friends' : 'Request sent'); } }, 'Add friend'), h('button.btn.plain', { onclick: async () => { if (await blockPlayer(p)) player(root, [name]); } }, 'Block'), h('button.btn.plain', { onclick: () => report(p) }, 'Report')))),
     p.player_badges.length > 0 && h('section.row', { style: { gap: '1.1rem' } }, p.player_badges.map(x => findBadge(x.badge)).filter(Boolean).map(b => h('span.row.tight', badgeIcon(b, '.big'), h('b', b.name)))),
     met > 0 && h('p.versus', `You against ${p.username}: `, h('b.good', `${score.won} won`), ', ', h('b', `${score.drew} drawn`), ', ', h('b.bad', `${score.lost} lost`)),
     h('section.rating-cards', pools.slice(0, 3).map(r => ratingCard({ id: r.pool, name: r.pool[0].toUpperCase() + r.pool.slice(1), value: Math.round(r.r), points: past[r.pool], empty: 'No rated games yet' }))),

@@ -2,7 +2,7 @@ import { Position } from '../core/chess.js';
 import { Board } from '../lib/board.js';
 import { COACHES, line, speak } from '../lib/coach.js';
 import { ask, chips, dialog, download, field, fill, h, pick, toast, toggle } from '../lib/dom.js';
-import { call, db, friendly, me, must, newPassword, refreshMe, signOut } from '../lib/net.js';
+import { block, call, db, friendly, me, must, newPassword, people, refreshMe, signOut } from '../lib/net.js';
 import { menu, menuItem, USUAL } from '../lib/menu.js';
 import { face, head, icon, KEYS } from '../lib/parts.js';
 import { picturePicker, clean } from '../lib/pictures.js';
@@ -57,7 +57,7 @@ const PANES = {
     return [h('h2', 'Profile'), h('h3', 'Picture'), picturePicker(me.profile.avatar, async avatar => { const ok = await save({ avatar }); if (ok) checkAchievements(); return ok; }), h('label.stack.s', h('h3', 'About you'), bio), h('div', h('button.btn.go', { onclick: () => save({ bio: bio.value.trim() }, redraw) }, 'Save')), badgeBox(redraw), h('p', h('a', { href: '#/account/link' }, 'Link a Chess.com or Lichess account'))];
   },
   privacy(done, redraw) {
-    return [h('h2', 'Friends and privacy'), sw('quickChat', 'Quick chat in online games', 'Opponents can only send set phrases, never typed messages. Turn off to hide them.'), me.profile ? field('Who can challenge you', pick([['everyone', 'Everyone'], ['friends', 'Friends only'], ['nobody', 'Nobody']], me.profile.challenges, v => save({ challenges: v }, redraw))) : nobody(), h('p.soft.small', 'Your username, picture, ratings and online games are public. Your email is not.'), h('h3', 'Fair play'), h('p.soft', 'StrayCheck looks over rated online games. It compares moves with Stockfish and notes how long each move took and whether you left the tab while thinking. If something looks off, a moderator sees it and decides. Nobody is banned automatically.')];
+    return [h('h2', 'Friends and privacy'), sw('quickChat', 'Quick chat in online games', 'Opponents can only send set phrases, never typed messages. Turn off to hide them.'), me.profile ? field('Who can challenge you', pick([['everyone', 'Everyone'], ['friends', 'Friends only'], ['nobody', 'Nobody']], me.profile.challenges, v => save({ challenges: v }, redraw))) : nobody(), h('p.soft.small', 'Your username, picture, ratings and online games are public. Your email is not.'), me.user && blockedBox(redraw), h('h3', 'Fair play'), h('p.soft', 'StrayCheck looks over rated online games. It compares moves with Stockfish and notes how long each move took and whether you left the tab while thinking. If something looks off, a moderator sees it and decides. Nobody is banned automatically.')];
   },
   account(done, redraw) {
     if (!me.user) return [h('h2', 'Account'), nobody()];
@@ -113,6 +113,11 @@ function badgeBox(redraw) { // choose which badge sits next to your name
     const wear = async id => { const { error } = await (await db()).rpc('wear_badge', { pick: id }); if (error) toast(friendly(error)); else { await refreshMe(); redraw(); } };
     fill(box, h('h3', 'Badges'), mine.length ? [h('p.soft.small', 'Press one to wear it next to your name. Press it again to take it off.'), h('div.medal-grid', mine.map(b => h('button.medal-pick' + (me.profile.badge === b.id ? '.on' : ''), { 'aria-pressed': String(me.profile.badge === b.id), onclick: () => wear(me.profile.badge === b.id ? null : b.id) }, badgeIcon(b, '.big'), b.name)))] : h('p.soft', 'None yet. The owner gives these out.'));
   })().catch(e => fill(box, h('p.error', friendly(e))));
+  return box;
+}
+function blockedBox(redraw) {
+  const box = h('div.stack.s', h('h3', 'Blocked players'), h('p.soft', me.blocked.size ? 'Loading...' : 'Nobody. You can block someone from their profile or after a game.'));
+  if (me.blocked.size) people([...me.blocked]).then(who => fill(box, h('h3', 'Blocked players'), h('div.list', [...me.blocked].map(who).map(p => h('div.item', h('span.grow', p.username), h('button.btn.s', { onclick: async () => { try { await block(p.id, false); redraw(); } catch (e) { toast(friendly(e)); } } }, 'Unblock')))))).catch(e => fill(box, h('p.error', friendly(e))));
   return box;
 }
 const nobody = () => h('div.ask', h('p', 'You are not signed in.'), h('div.row', h('a.btn.go', { href: '#/account/join' }, 'Create account'), h('a.btn', { href: '#/account' }, 'Sign in')));

@@ -6,7 +6,7 @@ import { loadExtras } from './tags.js';
 let client, loading;
 const names = new Map(); // other players, as last seen
 const watchers = new Set();
-export const me = { user: null, profile: null, ratings: {}, links: [], liveGame: null, ready: false };
+export const me = { user: null, profile: null, ratings: {}, links: [], liveGame: null, blocked: new Set(), ready: false };
 export const onMe = fn => { watchers.add(fn); return () => watchers.delete(fn); };
 const tell = () => { for (const fn of watchers) fn(me); };
 
@@ -56,7 +56,7 @@ async function signedIn(event, user) {
   if (event === 'TOKEN_REFRESHED' || (user && me.user?.id === user.id && me.profile)) return;
   clearInterval(beat);
   me.ready = !user;
-  Object.assign(me, { user, profile: null, ratings: {}, links: [], liveGame: null });
+  Object.assign(me, { user, profile: null, ratings: {}, links: [], liveGame: null, blocked: new Set() });
   if (user) {
     try {
       store.setGuest(false);
@@ -78,14 +78,21 @@ async function signedIn(event, user) {
 export async function refreshMe() {
   await loadExtras();
   const c = await db(), id = me.user.id;
-  const [p, r, l] = await Promise.all([
+  const [p, r, l, b] = await Promise.all([
     c.from('profiles').select('*').eq('id', id).maybeSingle(),
     c.from('ratings').select('*').eq('user_id', id),
-    c.from('linked_accounts').select('*').eq('user_id', id)
+    c.from('linked_accounts').select('*').eq('user_id', id),
+    c.from('blocks').select('blocked')
   ]);
   names.delete(id);
-  me.profile = must(p); me.links = must(l);
+  me.profile = must(p); me.links = must(l); me.blocked = new Set((b.data || []).map(x => x.blocked));
   me.ratings = Object.fromEntries(must(r).map(x => [x.pool, x]));
+  tell();
+}
+// Stops someone from finding you in games, challenging you or adding you. They aren't told.
+export async function block(id, on) {
+  must(await (await db()).rpc('block_player', { target: id, on_off: on }));
+  if (on) me.blocked.add(id); else me.blocked.delete(id);
   tell();
 }
 export async function touch() {
