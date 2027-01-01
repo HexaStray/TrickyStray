@@ -1,4 +1,4 @@
-import { ago, ask, dialog, fill, h, pick, toast } from '../lib/dom.js';
+import { ago, ask, dialog, field, fill, h, pick, toast, toggle } from '../lib/dom.js';
 import { block, db, friendly, isAdmin, isStaff, me, must, online, people } from '../lib/net.js';
 import { catArt, resultIcon } from '../lib/parts.js';
 import { ratingCard, ratingHistory } from '../lib/charts.js';
@@ -17,10 +17,24 @@ function report(p) {
     if (error) return false;
   }, 'go']]);
 }
-// Asks first, then blocks. True if it went through
-export async function blockPlayer(p) {
-  if (!await ask(`Block ${p.username}?`, "You won't be matched with each other, and they can't challenge you, add you or reach you in quick chat. If you're friends, that ends. They won't be told.", 'Block')) return false;
-  try { await block(p.id, true); toast(`${p.username} is blocked`); return true; } catch (e) { toast(friendly(e)); return false; }
+// Asks first, then blocks, and reports too if you want. True if the block went through
+export function blockPlayer(p, game) {
+  return new Promise(done => {
+    const reasons = [game && 'Cheating', 'Picture', 'Username', 'Bio', 'Something else'].filter(Boolean), note = h('textarea', { rows: 3, maxLength: 300, placeholder: 'Anything else we should know?' });
+    let too = false, why = reasons[0];
+    const more = h('div.stack.s', { hidden: true }, h('b', 'What is wrong?'), pick(reasons.map(x => [x, x]), why, v => { why = v; }), note);
+    dialog(`Block ${p.username}?`, h('div.stack',
+      h('p', "Do you really want to block them? You won't be matched with each other, and they can't challenge you, add you or reach you in quick chat. If you're friends, that ends. They won't be told."),
+      field('Report them too?', toggle(false, v => { too = v; more.hidden = !v; }), 'Only click if you suspect they broke the guidelines!'), more),
+    [['Cancel', () => done(false)], ['Block', async () => {
+      try { await block(p.id, true); } catch (e) { toast(friendly(e)); return false; }
+      done(true);
+      if (!too) { toast(`${p.username} is blocked`); return; }
+      const reason = `${why}. ${note.value.trim()}`, c = await db(); // cheating goes with the game, the rest with the player
+      const { error } = why === 'Cheating' ? await c.rpc('report_game', { game, reason }) : await c.rpc('report_player', { target: p.id, reason });
+      toast(error ? `Blocked, but the report didn't go through. ${friendly(error)}` : `${p.username} is blocked and reported`);
+    }, 'danger']]);
+  });
 }
 // For mods: back to a plain cat, and maybe no more uploads
 export async function dropPicture(p, block) {
