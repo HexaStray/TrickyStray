@@ -21,16 +21,31 @@ function inline(text) {
   return out;
 }
 const lines = list => list.flatMap((l, i) => (i ? [h('br'), ...inline(l)] : inline(l)));
+// A heading or a list can start on any line, with no empty line before it
+const KINDS = [['title', /^#{1,3} /], ['hr', /^-{3,}$/], ['ul', /^[-*] /], ['ol', /^\d+[.)] /], ['quote', /^>/], ['pic', /^!\[.*?\]\(\S+?\)$/]];
+const kindOf = row => KINDS.find(([, re]) => re.test(row))?.[0] || 'p';
+const MAKE = {
+  title: ([row]) => h(row[1] === '#' ? 'h3' : 'h2', inline(row.replace(/^#+ /, ''))),
+  hr: () => h('hr'),
+  ul: rows => h('ul', rows.map(r => h('li', inline(r.slice(2))))),
+  ol: rows => h('ol', rows.map(r => h('li', inline(r.replace(/^\d+[.)] /, ''))))),
+  quote: rows => h('blockquote', lines(rows.map(r => r.replace(/^> ?/, '')))),
+  pic([row]) {
+    const [, alt, path] = /^!\[(.*?)\]\((\S+?)\)$/.exec(row);
+    return PICTURE.test(path) ? h('figure', h('img', { src: newsPicture(path), alt, loading: 'lazy' }), alt && h('figcaption', alt)) : h('p', alt);
+  },
+  p: rows => h('p', lines(rows))
+};
 export function markdown(text) {
-  return text.replace(/\r/g, '').split(/\n{2,}/).map(b => b.trim()).filter(Boolean).map(block => {
-    const rows = block.split('\n'), pic = /^!\[(.*?)\]\((\S+?)\)$/.exec(block), title = /^(#{1,3}) (.+)$/.exec(rows[0]);
-    if (pic && PICTURE.test(pic[2])) return h('figure', h('img', { src: newsPicture(pic[2]), alt: pic[1], loading: 'lazy' }), pic[1] && h('figcaption', pic[1]));
-    if (/^-{3,}$/.test(block)) return h('hr');
-    if (title) return [h(title[1].length > 1 ? 'h3' : 'h2', inline(title[2])), rows.length > 1 && h('p', lines(rows.slice(1)))];
-    if (rows.every(r => /^[-*] /.test(r))) return h('ul', rows.map(r => h('li', inline(r.slice(2)))));
-    if (rows.every(r => /^\d+[.)] /.test(r))) return h('ol', rows.map(r => h('li', inline(r.replace(/^\d+[.)] /, '')))));
-    if (rows.every(r => r.startsWith('>'))) return h('blockquote', lines(rows.map(r => r.replace(/^> ?/, ''))));
-    return h('p', lines(rows));
-  });
+  const runs = [];
+  let last = '';
+  for (const row of text.replace(/\r/g, '').split('\n').map(r => r.trim())) {
+    if (!row) { last = ''; continue; }
+    const kind = kindOf(row);
+    if (kind === last && !['title', 'hr', 'pic'].includes(kind)) runs.at(-1).rows.push(row);
+    else runs.push({ kind, rows: [row] });
+    last = kind;
+  }
+  return runs.map(({ kind, rows }) => MAKE[kind](rows));
 }
 export const plain = text => text.replace(/!\[.*?\]\(.*?\)/g, '').replace(/\[(.+?)\]\(.*?\)/g, '$1').replace(/[*`#>]/g, '').replace(/^- /gm, '').replace(/\s+/g, ' ').trim();
