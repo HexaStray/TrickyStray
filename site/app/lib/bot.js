@@ -1,9 +1,10 @@
+import { askEngine } from './engines.js';
 import { KNOWS, miniSearch, player, winPct } from './engine.js';
 import { continuations } from './openings.js';
 import { sample, sleep } from './dom.js';
 
-// Picks a bot's move. Weak bots see a list of moves and choose badly on purpose;
-// stronger ones let Stockfish limit itself.
+// Picks a bot's move. Weak cats see a list of moves and choose badly on purpose, stronger
+// ones let Stockfish limit itself, and the other engines think for themselves.
 export async function botMove(bot, game, { signal, left = Infinity } = {}) {
   const pos = game.pos, began = performance.now(), moves = pos.moves();
   let uci = null;
@@ -19,7 +20,8 @@ export async function botMove(bot, game, { signal, left = Infinity } = {}) {
   if (!uci) {
     const sign = pos.turn === 'w' ? 1 : -1, time = Math.max(60, Math.min(900, left / 40));
     let lines;
-    if (!KNOWS.includes(pos.variant)) lines = (await miniSearch(pos, { depth: bot.r < 800 ? 1 : bot.r < 1500 ? 2 : 4, time })).lines;
+    if (bot.run) { uci = await askEngine(bot, game, { time, signal }); if (!signal?.aborted && !uci) lines = (await miniSearch(pos, { depth: 4, time })).lines; }
+    else if (!KNOWS.includes(pos.variant)) lines = (await miniSearch(pos, { depth: bot.r < 800 ? 1 : bot.r < 1500 ? 2 : 4, time })).lines;
     else if (bot.elo || bot.full) uci = (await player.search(pos.fen(), { time, variant: pos.variant, elo: bot.elo || 0, signal }))?.best;
     else lines = (await player.search(pos.fen(), { depth: 6, time: 250, multi: 8, variant: pos.variant, signal }))?.lines;
     if (signal?.aborted) return null;

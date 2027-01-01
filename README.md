@@ -8,7 +8,7 @@ Play a cat, a friend or a stranger. Solve puzzles until a cat is proud of you. T
 
 ## Things to do
 
-**Play.** Eleven cats, from Pip (250, moves whatever wiggles) to The Baron (2300, terrible manners), plus Stockfish 19 if you want to lose. Real people online, with ratings, rematches, and as many premoves as you can queue. Eight variants, including Fog of War and Horde.
+**Play.** Eleven cats, from Pip (250, moves whatever wiggles) to The Baron (2300, terrible manners), plus 13 chess engines if you want to lose. Stockfish 19 and our own [HorizonXYZ](https://github.com/HexaStray/HorizonXYZ) come with a slider, so you can pick how badly. Real people online, with ratings, rematches, and as many premoves as you can queue. Eight variants, including Fog of War and Horde.
 
 **Get reviewed.** Every move gets one of 16 ranks, from Brilliant down to Catastrophe, and your coach explains what went wrong.
 
@@ -24,7 +24,7 @@ Play a cat, a friend or a stranger. Solve puzzles until a cat is proud of you. T
 
 ![Making a piece set in the Workshop](docs/images/workshop.png)
 
-**Stick around.** Friends, clubs, a weekly arena, news, badges, 63 achievements (a few of them secret), and trust ranks that unlock more the longer you behave.
+**Stick around.** Friends, clubs, a weekly arena, news, badges, 65 achievements (a few of them secret), and trust ranks that unlock more the longer you behave.
 
 <img src="docs/images/phone.png" alt="A game on a phone" width="260" align="right">
 
@@ -47,7 +47,7 @@ Plain JavaScript. No framework, no build step, nothing to install. Accounts, onl
 | `site/app/lib` | board, engine, review, accounts and everything else pages share |
 | `site/app/pages` | one file for each page |
 | `site/app/data` | lessons, coaches, bots, openings, puzzles |
-| `tools` | `list-files.mjs` updates the offline file list, `check-lessons.mjs` asks Stockfish whether the lessons are right |
+| `tools` | `list-files.mjs` updates the offline file list, `check-lessons.mjs` asks Stockfish whether the lessons are right, `engines` builds the C engines for the browser |
 
 <br clear="right">
 
@@ -68,4 +68,4 @@ Read it and learn from it as much as you like. If you want to use some of it in 
 
 ## Thanks
 
-To Lichess for the puzzles and opening names, the Stockfish team and stockfish.js, Colin M.L. Burnett for the Classic pieces, supabase-js, and the people behind Bricolage Grotesque and Figtree. Who made what, and under which licence, is in [THIRD-PARTY.md](THIRD-PARTY.md).
+To Lichess for the puzzles and opening names, the Stockfish team and stockfish.js, the authors of Ethereal, Weiss, Lozza, tomitankChess, 4ku, GarboChess, Betafish, Shallow Pink, js-chess-engine and P4wn, Colin M.L. Burnett for the Classic pieces, supabase-js, and the people behind Bricolage Grotesque and Figtree. Who made what, and under which licence, is in [THIRD-PARTY.md](THIRD-PARTY.md).

@@ -1,6 +1,6 @@
 // The analysis board: a tree of moves, live engine lines, an editor, saved studies.
 import { Game, Position, START, VARIANTS } from '../core/chess.js';
-import { BOTS } from '../data/bots.js';
+import { EVERYONE, canPlay, findBot } from '../data/bots.js';
 import { Board } from '../lib/board.js';
 import { ask, chips, copy, dialog, fill, h, pick, toast, toggle } from '../lib/dom.js';
 import { KNOWS, pvToSan, showScore, think } from '../lib/engine.js';
@@ -112,7 +112,7 @@ function lab(root, study, fen = START, variant = 'standard') {
   }
   function challenge() {
     let bot = store.get('setup').bot, side = pos().turn;
-    dialog('Play from here', h('div.stack', pick(BOTS.map(b => [b.id, `${b.name}, ${b.r}`]), bot, v => { bot = v; }), chips([['w', 'You are White'], ['b', 'You are Black']], side, v => { side = v; })), [['Cancel'], ['Play', () => { sessionStorage.setItem('from', JSON.stringify({ fen: pos().fen(), variant, bot, me: side })); location.hash = '#/analysis/play'; }, 'go']]);
+    dialog('Play from here', h('div.stack', pick(EVERYONE.filter(b => canPlay(b, variant)).map(b => [b.id, `${b.name}, ${b.r}`]), bot, v => { bot = v; }), chips([['w', 'You are White'], ['b', 'You are Black']], side, v => { side = v; })), [['Cancel'], ['Play', () => { sessionStorage.setItem('from', JSON.stringify({ fen: pos().fen(), variant, bot, me: side })); location.hash = '#/analysis/play'; }, 'go']]);
   }
   draw();
   const keys = boardKeys({ ArrowLeft: () => step(-1), ArrowRight: () => step(1), ArrowUp: () => step(-999), ArrowDown: () => step(999), f: () => { board.flip(); look(); }, x: () => board.clearMarks(), '?': showKeys });
@@ -121,7 +121,7 @@ function lab(root, study, fen = START, variant = 'standard') {
 function playOn(root) {
   const s = JSON.parse(sessionStorage.getItem('from') || 'null');
   if (!s) { location.replace('#/analysis'); return; }
-  const bot = BOTS.find(b => b.id === s.bot);
+  const bot = findBot(s.bot);
   let stop;
   const begin = () => { stop?.(); stop = startTable(root, { kind: 'bot', bot, me: s.me, fen: s.fen, variant: s.variant, goal: 'Let us see if your idea holds up.', again: begin }); };
   begin();

@@ -1,0 +1,4 @@
+# the exception that carries a longjmp
+	.tagtype	__c_longjmp i32
+	.globl	__c_longjmp
+__c_longjmp:

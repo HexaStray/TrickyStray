@@ -195,7 +195,7 @@ export function startTable(root, opts) {
 
   function save() {
     if (isGuest() || o.kind !== 'bot' || o.goal || o.onEnd || !game.ply) return;
-    localStorage.setItem(RESUME, JSON.stringify({ id, kind: 'bot', bot: bot.id, me: o.me, fen: game.startFen, variant: o.variant, base: o.base, inc: o.inc, rated: o.rated && !helped, help: o.help, moves: game.ucis(), ms, at: Date.now() }));
+    localStorage.setItem(RESUME, JSON.stringify({ id, kind: 'bot', bot: bot.ref || bot.id, me: o.me, fen: game.startFen, variant: o.variant, base: o.base, inc: o.inc, rated: o.rated && !helped, help: o.help, moves: game.ucis(), ms, at: Date.now() }));
   }
 
   function finish(end) {
@@ -212,14 +212,14 @@ export function startTable(root, opts) {
       diff = Math.round(n.r) - Math.round(r.r);
       store.set('botrating', { ...n, games: r.games + 1, history: [...r.history, Math.round(n.r)].slice(-120) });
     }
-    if (o.kind === 'bot' && won && !o.goal) { const r = store.get('botrating'); if (!r.beaten.includes(bot.id) && !helped) store.set('botrating', { beaten: [...r.beaten, bot.id] }); }
+    if (o.kind === 'bot' && won && !o.goal) { const r = store.get('botrating'); const ref = bot.ref || bot.id; if (!r.beaten.includes(ref) && !helped) store.set('botrating', { beaten: [...r.beaten, ref] }); }
     const saved = !aborted && !o.goal && game.ply > 1;
     if (saved) {
       saveGame({
-        id, at: Date.now(), kind: o.kind, me: o.me, white: o.me === 'b' ? bot.name : you.name, black: o.me === 'b' ? you.name : them.name, foe: local ? null : bot.id, foeRating: bot?.r,
+        id, at: Date.now(), kind: o.kind, me: o.me, white: o.me === 'b' ? bot.name : you.name, black: o.me === 'b' ? you.name : them.name, foe: local ? null : bot.ref || bot.id, foeRating: bot?.r,
         variant: o.variant, fen: game.startFen, ucis: game.ucis(), result: end.winner, reason: end.reason, tc: o.base ? `${o.base}+${o.inc}` : '-', diff, opening: named || null, helped
       });
-      if (!local) award({ type: 'game', won, drew, variant: o.variant, color: o.me, reason: end.reason, bot: bot.id });
+      if (!local) award({ type: 'game', won, drew, variant: o.variant, color: o.me, reason: end.reason, bot: bot.ref || bot.id });
     }
     if (!aborted) play(local ? 'start' : won ? 'win' : drew ? 'start' : 'lose');
     talk.say(aborted ? 'We can pretend that never happened.' : local ? 'Good game, both of you.' : line(won ? 'win' : drew ? 'draw' : 'lose'));

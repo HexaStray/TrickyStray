@@ -1,0 +1,2 @@
+#pragma once
+namespace std { struct thread { template <class F> thread(F f) { f(); } void join() {} static unsigned hardware_concurrency() { return 1; } }; }

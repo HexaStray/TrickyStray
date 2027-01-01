@@ -12,19 +12,20 @@ export const showScore = (cp, short) => {
 };
 export const KNOWS = ['standard', 'chess960', 'nocastle', 'gambit', 'fog']; // variants Stockfish can play
 
-// One Stockfish worker. Searches run one after another; scores are always
-// from White's side, in centipawns.
+// One engine in a worker, Stockfish 19 unless told otherwise. Searches run one after
+// another; scores are always from White's side, in centipawns.
 export class Engine {
-  constructor() { this.queue = Promise.resolve(); this.opts = {}; }
+  constructor(file = 'stockfish-19-lite-single.js', name = 'Stockfish', variants = false) { Object.assign(this, { file, name, variants, queue: Promise.resolve(), opts: {} }); }
   async start() {
     if (this.ready) return this.ready;
     this.ready = new Promise((done, fail) => {
-      const w = this.worker = new Worker(new URL('../../engines/stockfish-19-lite-single.js', import.meta.url));
-      const timer = setTimeout(() => fail(new Error('Stockfish did not start')), 25000);
-      w.onerror = () => { clearTimeout(timer); fail(new Error('Stockfish could not load')); };
+      const w = this.worker = new Worker(new URL(`../../engines/${this.file}`, import.meta.url));
+      const timer = setTimeout(() => fail(new Error(`${this.name} did not start`)), 25000);
+      w.onerror = () => { clearTimeout(timer); fail(new Error(`${this.name} could not load`)); };
       w.onmessage = e => {
-        if (e.data === 'uciok') w.postMessage('isready');
-        else if (e.data === 'readyok') { clearTimeout(timer); done(w); }
+        const t = String(e.data).trim();
+        if (t.endsWith('uciok')) { w.postMessage('ucinewgame'); w.postMessage('isready'); }
+        else if (t.endsWith('readyok')) { clearTimeout(timer); done(w); }
       };
       w.postMessage('uci');
     });
@@ -37,13 +38,14 @@ export class Engine {
     this.worker.postMessage(`setoption name ${name} value ${value}`);
   }
   // Returns { lines: [{ cp, pv }], best }. Pass an AbortSignal to stop early.
-  search(fen, { depth, time, multi = 1, variant = 'standard', elo = 0, onInfo, signal } = {}) {
+  search(fen, { depth, time, multi = 1, variant = 'standard', elo = 0, moves, onInfo, signal } = {}) {
     const run = this.queue.then(async () => {
       if (signal?.aborted) return null;
       const w = await this.start();
       if (signal?.aborted) return null;
-      const sign = fen.split(' ')[1] === 'w' ? 1 : -1;
+      const sign = (fen.split(' ')[1] === 'w') === !((moves?.length || 0) % 2) ? 1 : -1;
       this.option('UCI_Chess960', variant === 'chess960');
+      if (this.variants) this.option('UCI_Variant', { koth: 'kingofthehill', threecheck: '3check', horde: 'horde' }[variant] || 'chess');
       this.option('MultiPV', multi);
       this.option('UCI_LimitStrength', elo > 0);
       if (elo) this.option('UCI_Elo', elo);
@@ -66,7 +68,7 @@ export class Engine {
             done({ lines: lines.filter(Boolean), best: t.split(' ')[1], depth: at });
           }
         };
-        w.postMessage(`position fen ${fen}`);
+        w.postMessage(`position fen ${fen}${moves?.length ? ` moves ${moves.join(' ')}` : ''}`);
         w.postMessage('go' + (depth ? ` depth ${depth}` : '') + (time ? ` movetime ${time}` : ''));
       });
     });

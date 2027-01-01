@@ -1,5 +1,7 @@
 // XP, streaks, daily quests and achievements.
 import { seeded, toast, today } from './dom.js';
+import { CATS } from '../data/bots.js';
+import { ENGINES } from '../data/engines.js';
 import { CODE, unpack } from './cats.js';
 import { me } from './net.js';
 import { settings, store } from './store.js';
@@ -45,8 +47,10 @@ export const ACHIEVEMENTS = [
   ['beat-fig', 'Saw through it', 'Beat Fig', 'The cats', s => +s.beaten.has('fig'), 1],
   ['beat-onyx', 'Lights out', 'Beat Onyx', 'The cats', s => +s.beaten.has('onyx'), 1],
   ['beat-baron', 'Title stripped', 'Beat The Baron', 'The cats', s => +s.beaten.has('baron'), 1],
-  ['beat-sf', 'Impossible', 'Beat Stockfish 19', 'The cats', s => +s.beaten.has('stockfish'), 1],
-  ['every-cat', 'Every cat in town', 'Beat all eleven cats', 'The cats', s => [...s.beaten].filter(x => x !== 'stockfish').length, 11],
+  ['beat-sf', 'Impossible', 'Beat Stockfish 19 at full strength', 'The engines', s => +s.beaten.has('stockfish'), 1],
+  ['every-cat', 'Every cat in town', 'Beat all eleven cats', 'The cats', s => CATS.filter(c => s.beaten.has(c.id)).length, CATS.length],
+  ['beat-horizon', 'Over the horizon', 'Beat HorizonXYZ at full strength', 'The engines', s => +s.beaten.has('horizonxyz'), 1],
+  ['engines3', 'Spanner in the works', 'Beat 3 different engines, at any level', 'The engines', s => s.engines, 3],
   ['gauntlet5', 'Alley champion', 'Beat 5 bots in one Gauntlet', 'The cats', s => s.gauntlet, 5],
   ['gauntlet10', 'Untouchable', 'Beat 10 bots in one Gauntlet', 'The cats', s => s.gauntlet, 10],
   ['cup', 'Silverware', 'Win a cup', 'The cats', s => s.cups, 1],
@@ -151,6 +155,7 @@ export function stats() {
     if (g.result === g.me && g.ucis.length >= 50 && !side.counts.blunder && !side.counts.catastrophe) s.steady = true;
   }
   return Object.assign(s, {
+    engines: ENGINES.filter(e => [...s.beaten].some(x => x.split('@')[0] === e.id)).length,
     solved: pz.solved, puzzlePeak: Math.max(...pz.history), puzzleBest: pz.best, rush: pz.rush, lessons: Object.keys(pr.lessons).length, drills: Object.keys(pr.drills).length,
     lines: store.get('repertoire').lines.filter(l => l.box > 0).length, gauntlet: pr.gauntlet, cups: pr.cups, streak: streak(),
     survival: pz.survival || 0, level: level(pr.xp).n, trust: me.profile?.trust || 0, leftBar: settings().bar === 'left',

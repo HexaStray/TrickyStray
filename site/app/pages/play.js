@@ -1,5 +1,6 @@
 import { startFen, VARIANTS } from '../core/chess.js';
-import { BOTS, findBot } from '../data/bots.js';
+import { CATS, canPlay, findBot } from '../data/bots.js';
+import { ENGINES } from '../data/engines.js';
 import { chips, field, fill, h, pick, toast, toggle } from '../lib/dom.js';
 import { catArt, face } from '../lib/parts.js';
 import { call, db, me, must, onMe, people, setLive, touch, watchLobby } from '../lib/net.js';
@@ -24,7 +25,7 @@ export default function play(root, [what]) {
 }
 
 function game(root, local) {
-  const s = store.get('setup'), old = !local && savedGame();
+  const s = store.get('setup'), old = !local && savedGame(), level = s.levels?.[s.bot], chosen = level ? `${s.bot}@${level}` : s.bot;
   const resume = old && sessionStorage.getItem('resume') === old.id;
   sessionStorage.removeItem('resume');
   const fresh = () => {
@@ -34,8 +35,9 @@ function game(root, local) {
   let stop;
   const begin = o => {
     stop?.();
-    stop = startTable(root, { kind: local ? 'local' : 'bot', myRating: local ? null : Math.round(store.get('botrating').r), myName: me.profile?.username, myArt: me.profile ? catArt(me.profile.avatar) : undefined, turnBoard: local && s.turnBoard, again: () => begin(fresh()), ...o, bot: local ? null : findBot(o.bot || s.bot) });
+    stop = startTable(root, { kind: local ? 'local' : 'bot', myRating: local ? null : Math.round(store.get('botrating').r), myName: me.profile?.username, myArt: me.profile ? catArt(me.profile.avatar) : undefined, turnBoard: local && s.turnBoard, again: () => begin(fresh()), ...o, bot: local ? null : findBot(o.bot || chosen) });
   };
+  if (!local && !resume && !canPlay(findBot(chosen), s.variant)) { location.replace('#/play'); return; }
   begin(resume ? old : fresh());
   return () => stop?.();
 }
@@ -45,24 +47,38 @@ function lobby(root) {
   const left = h('div.stack.l'), right = h('div.panel.stack.l');
   const old = savedGame();
   const offs = [];
-  let stopMode = null;
+  let stopMode = null, pickVariant = null;
 
-  const variants = value => field('Variant', pick(Object.entries(VARIANTS).filter(([id]) => s.mode !== 'online' || id !== 'fog').map(([id, v]) => [id, v.name]), value, v => { save({ variant: v }); note.textContent = VARIANTS[v].blurb; }));
+  const variants = value => field('Variant', pick(Object.entries(VARIANTS).filter(([id]) => s.mode !== 'online' || id !== 'fog').map(([id, v]) => [id, v.name]), value, v => { save({ variant: v }); note.textContent = VARIANTS[v].blurb; pickVariant?.(); }));
   const note = h('p.soft.small', VARIANTS[s.variant].blurb);
   const color = h('div.stack.s', h('h3', 'Your colour'), chips([['w', 'White'], ['random', 'Random'], ['b', 'Black']], s.color, v => save({ color: v })));
 
   const modes = {
     bot() {
-      const about = h('p.soft'), roster = h('div.bot-row'), beaten = store.get('botrating').beaten;
-      const draw = () => {
-        const b = findBot(s.bot);
-        about.textContent = b.about;
-        fill(roster, BOTS.map(x => h('button.bot' + (x.id === s.bot ? '.on' : ''), { 'aria-pressed': String(x.id === s.bot), onclick: () => { save({ bot: x.id }); draw(); } }, h('img', { src: x.art, alt: '' }), x.name, h('small', x.r, beaten.includes(x.id) && ' ✓'))));
-        start.textContent = `Play ${b.name}`;
+      const about = h('p.soft'), cats = h('div.bot-row'), engines = h('div.bot-row.engines'), level = h('div'), beaten = store.get('botrating').beaten;
+      const tile = x => {
+        const on = x.id === s.bot, set = s.levels?.[x.id];
+        return h('button.bot' + (on ? '.on' : ''), { 'aria-pressed': String(on), disabled: !canPlay(x, s.variant), onclick: () => { save({ bot: x.id }); if (x.levels?.first && set === undefined) save({ levels: { ...s.levels, [x.id]: x.levels.first } }); draw(); } },
+          h('img', { src: x.art, alt: '' }), x.name, h('small', set || x.r, beaten.some(b => b.split('@')[0] === x.id) && ' ✓'));
       };
+      const draw = () => {
+        const b = findBot(s.bot), able = canPlay(b, s.variant);
+        about.textContent = able ? b.about : `${b.name} doesn't know ${VARIANTS[s.variant].name}. Pick someone else, or another variant.`;
+        fill(cats, CATS.map(tile)); fill(engines, ENGINES.map(tile));
+        fill(level, b.levels && strength(b));
+        start.textContent = `Play ${b.name}`; start.disabled = !able;
+      };
+      const strength = b => { // the last stop on the slider is full strength
+        const { from, to, step } = b.levels, top = to + step, now = s.levels?.[b.id] || top, out = h('b.num');
+        const show = v => { out.textContent = v > to ? 'Full strength' : v; slider.setAttribute('aria-valuetext', out.textContent); };
+        const slider = h('input', { type: 'range', min: from, max: top, step, value: String(now), 'aria-label': `${b.name} strength`, oninput: e => show(+e.target.value), onchange: e => { const v = +e.target.value; save({ levels: { ...s.levels, [b.id]: v > to ? 0 : v } }); fill(engines, ENGINES.map(tile)); } });
+        show(now);
+        return h('div.stack.s', h('div.row.apart', h('span', 'Strength'), out), slider);
+      };
+      pickVariant = draw;
       const start = h('button.btn.go.big.wide', { onclick: () => { location.hash = '#/play/bot'; } });
       draw();
-      return [h('div.stack', roster, about), timePicker(s.tc, tc => save({ tc })), color, h('div', variants(s.variant), note,
+      return [h('div.stack', h('h3', 'Cats'), cats, h('h3', 'Engines'), engines, about, level), timePicker(s.tc, tc => save({ tc })), color, h('div', variants(s.variant), note,
         field('Coach helps during the game', toggle(s.help, v => save({ help: v })), 'Comments on your moves as you play. The game will not count for your rating.')), start];
     },
     local: () => [h('p.soft', 'Two players, one screen. Pass the phone or sit side by side.'), timePicker(s.tc, tc => save({ tc })), h('div', variants(s.variant), note, field('Turn the board after each move', toggle(s.turnBoard, v => save({ turnBoard: v })))), h('button.btn.go.big.wide', { onclick: () => { location.hash = '#/play/local'; } }, 'Start')],
@@ -107,8 +123,8 @@ function lobby(root) {
     }
   };
   const draw = () => {
-    stopMode?.(); stopMode = null;
-    fill(right, chips([['bot', 'Against a cat'], ['online', 'Online'], ['local', 'Same screen']], s.mode, m => { save({ mode: m }); draw(); }), modes[s.mode]());
+    stopMode?.(); stopMode = null; pickVariant = null;
+    fill(right, chips([['bot', 'Against a bot'], ['online', 'Online'], ['local', 'Same screen']], s.mode, m => { save({ mode: m }); draw(); }), modes[s.mode]());
   };
 
   const games = store.get('library').games.slice(0, 4), pz = store.get('puzzles');
